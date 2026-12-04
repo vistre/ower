@@ -1,5 +1,5 @@
 # Mihomo Configuration | Leo Bennett | Optimized
-# Ver 5.28 | Update: 2026-11-24
+# Ver 5.29 | Update: 2026-12-04
 # Core: Meta | Mode: Rule
 
 # 1. 基础设置
@@ -158,7 +158,7 @@ proxy-groups:
   - name: Google/Gemini
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google_Search.png"
-    filter: "(?i)(美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    filter: "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
     <<: *use_all_provider
 
   - name: OpenAI
