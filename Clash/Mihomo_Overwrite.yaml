@@ -1,5 +1,5 @@
 # Mihomo Overwrite Configuration | Leo Bennett | Optimized
-# Ver 1.15 | Update: 2026-12-04
+# Ver 1.16 | Update: 2026-12-08
 # 用于 Clash Verge Rev / Mihomo Party 覆写配置
 
 # 包含的基础内容：
@@ -22,6 +22,9 @@ log-level: warning
 find-process-mode: strict
 tcp-concurrent: true
 keep-alive-interval: 30
+geodata-mode: true
+geo-auto-update: true
+geo-update-interval: 24
 external-controller: 127.0.0.1:9090
 external-ui: ./dashboard
 secret: ""
@@ -29,6 +32,13 @@ secret: ""
 profile:
   store-selected: true
   store-fake-ip: true
+
+ntp:
+  enable: true
+  write-to-system: false
+  server: time.apple.com
+  port: 123
+  interval: 30
 
 # 2. 系统接口 & 流量识别
 tun:
@@ -68,6 +78,7 @@ tun:
 
 sniffer:
   enable: true
+  force-dns-mapping: true
   parse-pure-ip: true
   override-destination: true
   sniff:
@@ -77,6 +88,7 @@ sniffer:
   skip-domain:
     - '+.lan'
     - '+.local'
+    - '+.push.apple.com'
     - 'Mijia Cloud'
 
 # 3. DNS 设置
@@ -98,16 +110,21 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
 
+  # 直连 DNS (命中 DIRECT 时二次解析最优本地 CDN)
+  direct-nameserver:
+    - https://223.5.5.5/dns-query
+    - https://1.12.12.12/dns-query
+
   # 代理 DNS (用于解析节点域名)
   proxy-server-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
+    - https://223.5.5.5/dns-query
+    - https://1.12.12.12/dns-query
 
   # 分流策略
   nameserver-policy:
     'rule-set:CN,Private':
-      - 223.5.5.5
-      - 119.29.29.29
+      - https://223.5.5.5/dns-query
+      - https://1.12.12.12/dns-query
 
   # Fake-IP 过滤
   fake-ip-filter:
@@ -168,7 +185,6 @@ proxy-groups:
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png"
     proxies:
-      - Google/Gemini
       - 美国节点
       - 日本节点
       - 新加坡节点
@@ -381,6 +397,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/fakeip-filter.mrs
     url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/fakeip-filter.mrs"
 
@@ -389,6 +406,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Private.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs"
 
@@ -397,6 +415,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/AWAvenue-Ads.mrs
     url: "https://testingcf.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.mrs"
 
@@ -406,6 +425,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/CN.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs"
 
@@ -415,6 +435,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/OpenAI.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/openai.mrs"
 
@@ -423,6 +444,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/GlobalMedia.mrs
     url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/media.mrs"
 
@@ -431,6 +453,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/YouTube.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs"
   
@@ -439,6 +462,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Netflix.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/netflix.mrs"
   
@@ -447,6 +471,7 @@ rule-providers:
     behavior: ipcidr
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Netflix_IP.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/netflix.mrs"
 
@@ -456,6 +481,7 @@ rule-providers:
     behavior: classical
     format: text
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/SteamCN.list
     url: "https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.list"
 
@@ -464,6 +490,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/steam_cn.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs"
 
@@ -472,6 +499,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/games.mrs
     url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs"
 
@@ -481,6 +509,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Telegram.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs"
 
@@ -489,6 +518,7 @@ rule-providers:
     behavior: ipcidr
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Telegram_IP.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/telegram.mrs"
   
@@ -497,6 +527,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Microsoft.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs"
 
@@ -505,6 +536,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Apple.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple.mrs"
 
@@ -513,6 +545,7 @@ rule-providers:
     behavior: ipcidr
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Apple_IP.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/apple.mrs"
     
@@ -521,6 +554,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/GitHub.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github.mrs"
 
@@ -529,6 +563,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/GoogleFCM.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/googlefcm.mrs"
 
@@ -538,6 +573,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Google.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs"
 
@@ -546,6 +582,7 @@ rule-providers:
     behavior: ipcidr
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/Google_IP.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/google.mrs"
 
@@ -554,6 +591,7 @@ rule-providers:
     behavior: domain
     format: mrs
     interval: 86400
+    proxy: 订阅更新
     path: ./rules/GFW.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/gfw.mrs"
 

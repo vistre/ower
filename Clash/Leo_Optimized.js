@@ -1,14 +1,14 @@
 /**
  * Mihomo Configuration Script
  * Leo Bennett | Optimized
- * Ver 5.29 | Update: 2026-12-04
+ * Ver 5.30 | Update: 2026-12-08
  */
 
 function main(config) {
   try {
     // 0. 辅助函数
-    const createProvider = (url, path, type = "http", behavior = "domain", format = "mrs", interval = 86400) => ({
-      type, behavior, format, interval, path, url
+    const createProvider = (url, path, type = "http", behavior = "domain", format = "mrs", interval = 86400, proxy = "订阅更新") => ({
+      type, behavior, format, interval, proxy, path, url
     });
 
     const createGroup = (name, type, icon, proxies_or_filter, options = {}) => {
@@ -42,6 +42,9 @@ function main(config) {
       "find-process-mode": "strict",
       "tcp-concurrent": true,
       "keep-alive-interval": 30,
+      "geodata-mode": true,
+      "geo-auto-update": true,
+      "geo-update-interval": 24,
       "external-controller": "127.0.0.1:9090",
       "external-ui": "./dashboard",
       "secret": ""
@@ -51,6 +54,14 @@ function main(config) {
     if (!config.profile) config.profile = {};
     config.profile["store-selected"] = true;
     config.profile["store-fake-ip"] = true;
+
+    config["ntp"] = {
+      enable: true,
+      "write-to-system": false,
+      server: "time.apple.com",
+      port: 123,
+      interval: 30
+    };
 
     // 手动添加指纹
     if (Array.isArray(config.proxies)) {
@@ -86,6 +97,7 @@ function main(config) {
 
     config["sniffer"] = {
       enable: true,
+      "force-dns-mapping": true,
       "parse-pure-ip": true,
       "override-destination": true,
       sniff: {
@@ -96,6 +108,7 @@ function main(config) {
       "skip-domain": [
         "+.lan",
         "+.local",
+        "+.push.apple.com",
         "Mijia Cloud"
       ]
     };
@@ -117,10 +130,11 @@ function main(config) {
       "respect-rules": true,
       ipv6: false,
       "default-nameserver": ["223.5.5.5", "119.29.29.29"],
+      "direct-nameserver": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"],
       nameserver: ["https://8.8.8.8/dns-query", "https://1.1.1.1/dns-query"],
-      "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"],
+      "proxy-server-nameserver": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"],
       "nameserver-policy": {
-        'rule-set:CN,Private': ["223.5.5.5", "119.29.29.29"]
+        'rule-set:CN,Private': ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]
       },
       "fake-ip-filter": [
         "rule-set:Fake-IP-Filter"
@@ -197,7 +211,7 @@ function main(config) {
       createGroup("自动选择", "url-test", Icons.Auto, filterMain, { tolerance: 50, interval: 300 }),
       createGroup("手动切换", "select", Icons.Select, filterAll),
       createGroup("Google/Gemini", "select", Icons.Google, "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"),
-      createGroup("OpenAI", "select", Icons.ChatGPT, ["Google/Gemini", "美国节点", "日本节点", "新加坡节点", "台湾节点", "韩国节点", "其他地区"]),
+      createGroup("OpenAI", "select", Icons.ChatGPT, ["美国节点", "日本节点", "新加坡节点", "台湾节点", "韩国节点", "其他地区"]),
 
       createGroup("Emby", "select", Icons.Emby, "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)(?!.*(日本|JP|🇯🇵|(0\\.\\d+|0)(\\s)*(x|×|倍)))", { proxies: ["DIRECT", "低倍率节点"] }),
       createGroup("油管视频", "select", Icons.YouTube, ["自动选择", "节点选择", "香港节点", "台湾节点", "新加坡节点", "日本节点", "美国节点", "韩国节点", "低倍率节点"]),
