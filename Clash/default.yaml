@@ -4,6 +4,6 @@
   - PROCESS-NAME,NRC-Win64-Shipping.exe,DIRECT
   - PROCESS-NAME,nrc_launcher.exe,DIRECT
   - DOMAIN-SUFFIX,genshin.biliblili.uk,DIRECT
-  # --- Steam 规则（需配合 Mihomo_Overwrite 的 rule-providers：steam_cn / steam） ---
+  # --- Steam & 游戏规则（需配合 Mihomo_Overwrite 的 rule-providers：steam_cn / Games） ---
   - RULE-SET,steam_cn,DIRECT
-  - RULE-SET,steam,游戏平台
+  - RULE-SET,Games,游戏平台
