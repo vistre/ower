@@ -1,5 +1,5 @@
 # Mihomo Overwrite Configuration | Leo Bennett | Optimized
-# Ver 1.16 | Update: 2026-12-08
+# Ver 1.17 | Update: 2026-12-28
 # 用于 Clash Verge Rev / Mihomo Party 覆写配置
 
 # 包含的基础内容：
@@ -494,14 +494,50 @@ rule-providers:
     path: ./rules/steam_cn.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs"
 
-  Games:
+  steam:
     type: http
     behavior: domain
     format: mrs
     interval: 86400
     proxy: 订阅更新
-    path: ./rules/games.mrs
-    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs"
+    path: ./rules/steam.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam.mrs"
+
+  Epic:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Epic.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/epicgames.mrs"
+
+  Origin:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Origin.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ea.mrs"
+
+  Sony:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Sony.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/playstation.mrs"
+
+  Nintendo:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Nintendo.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/nintendo.mrs"
 
   # 社交 & 基础
   Telegram:
@@ -630,7 +666,11 @@ rules:
   - RULE-SET,Apple,苹果服务
   - RULE-SET,Apple_IP,苹果服务,no-resolve
   - RULE-SET,GitHub,节点选择
-  - RULE-SET,Games,游戏平台
+  - RULE-SET,steam,游戏平台
+  - RULE-SET,Epic,游戏平台
+  - RULE-SET,Origin,游戏平台
+  - RULE-SET,Sony,游戏平台
+  - RULE-SET,Nintendo,游戏平台
   - RULE-SET,YouTube,油管视频
   - RULE-SET,Netflix,奈飞视频
   - RULE-SET,Netflix_IP,奈飞视频,no-resolve

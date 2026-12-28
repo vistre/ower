@@ -1,7 +1,7 @@
 /**
  * Mihomo Configuration Script
  * Leo Bennett | Optimized
- * Ver 5.30 | Update: 2026-12-08
+ * Ver 5.31 | Update: 2026-12-28
  */
 
 function main(config) {
@@ -158,7 +158,11 @@ function main(config) {
       // Gaming
       "SteamCN": createProvider("https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.list", "./rules/SteamCN.list", "http", "classical", "text"),
       "steam_cn": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs", "./rules/steam_cn.mrs"),
-      "Games": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs", "./rules/games.mrs"),
+      "steam": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam.mrs", "./rules/steam.mrs"),
+      "Epic": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/epicgames.mrs", "./rules/Epic.mrs"),
+      "Origin": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/ea.mrs", "./rules/Origin.mrs"),
+      "Sony": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/playstation.mrs", "./rules/Sony.mrs"),
+      "Nintendo": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/nintendo.mrs", "./rules/Nintendo.mrs"),
       // Social
       "Telegram": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs", "./rules/Telegram.mrs"),
       "Telegram_IP": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/telegram.mrs", "./rules/Telegram_IP.mrs", "http", "ipcidr", "mrs"),
@@ -275,7 +279,11 @@ function main(config) {
       "RULE-SET,Apple,苹果服务",
       "RULE-SET,Apple_IP,苹果服务,no-resolve",
       "RULE-SET,GitHub,节点选择",
-      "RULE-SET,Games,游戏平台",
+      "RULE-SET,steam,游戏平台",
+      "RULE-SET,Epic,游戏平台",
+      "RULE-SET,Origin,游戏平台",
+      "RULE-SET,Sony,游戏平台",
+      "RULE-SET,Nintendo,游戏平台",
       "RULE-SET,YouTube,油管视频",
       "RULE-SET,Netflix,奈飞视频",
       "RULE-SET,Netflix_IP,奈飞视频,no-resolve",
