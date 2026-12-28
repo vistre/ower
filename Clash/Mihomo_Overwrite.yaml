@@ -1,5 +1,5 @@
 # Mihomo Overwrite Configuration | Leo Bennett | Optimized
-# Ver 1.19 | Update: 2026-12-28
+# Ver 1.20 | Update: 2026-12-28
 # 用于 Clash Verge Rev / Mihomo Party 覆写配置
 
 # 包含的基础内容：
@@ -118,38 +118,39 @@ dns:
   respect-rules: true
   direct-nameserver-follow-policy: true
   ipv6: false
-  # 默认 DNS (Foreign DoH，显式绑定代理出口防止误切直连失效)
+  # 默认 DNS (Foreign DoH)
   nameserver:
-    - https://8.8.8.8/dns-query#节点选择
-    - https://1.1.1.1/dns-query#节点选择
+    - https://8.8.8.8/dns-query
+    - https://1.1.1.1/dns-query
 
   # 引导 DNS (用于解析 DoH 域名)
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
 
-  # 直连 DNS (命中 DIRECT 时优先本地高精度 CDN 调度，规避 DoH 429 限速)
+  # 直连 DNS (命中 DIRECT 时使用纯加密阿里 DoH，避开 1.12.12.12 限速与 UDP 劫持)
   direct-nameserver:
-    - system
-    - 223.5.5.5
-    - 119.29.29.29
+    - https://223.5.5.5/dns-query
+    - https://223.6.6.6/dns-query
 
-  # 代理 DNS (用于解析节点域名)
+  # 代理 DNS (必须纯加密 DoH，防止 UDP 53 劫持导致机场节点域名超时)
   proxy-server-nameserver:
     - https://223.5.5.5/dns-query
-    - 119.29.29.29
+    - https://223.6.6.6/dns-query
 
   # 分流策略
   nameserver-policy:
     'rule-set:CN,Private,Apple_CN,Microsoft_CN,Games_CN,Google_CN,steam_cn':
       - https://223.5.5.5/dns-query
-      - tls://223.6.6.6
-      - 119.29.29.29
+      - https://223.6.6.6/dns-query
+      - tls://223.5.5.5
 
   # Fake-IP 过滤 (本地内置兜底 + 远程规则集)
   fake-ip-filter:
     - '*.lan'
     - '*.local'
+    - '+.battlenet.com.cn'
+    - '+.blzstatic.cn'
     - 'geosite:private'
     - 'geosite:connectivity-check'
     - 'time.*.com'
@@ -434,8 +435,8 @@ proxy-groups:
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/GitMetaio/Surfing@main/app/icon/Update.svg"
     proxies:
-      - 节点选择
       - DIRECT
+      - 节点选择
 
 rule-providers:
   # 核心 & 安全
@@ -446,7 +447,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/fakeip-filter.mrs
-    url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/fakeip-filter.mrs"
+    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/fakeip-filter.mrs"
 
   Private:
     type: http
@@ -520,7 +521,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/GlobalMedia.mrs
-    url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/media.mrs"
+    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/media.mrs"
 
   YouTube:
     type: http
@@ -575,7 +576,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/Games_CN.mrs
-    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games@cn.mrs"
+    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games-cn.mrs"
 
   Games:
     type: http
@@ -584,7 +585,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/games.mrs
-    url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/games.mrs"
+    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs"
 
   # 社交 & 基础
   Telegram:
@@ -704,6 +705,19 @@ rules:
   - RULE-SET,SteamCN,全球直连
   - RULE-SET,steam_cn,全球直连
   - RULE-SET,Games_CN,全球直连
+  # 战网国服直连（优先于 Games，防止被 +.battle.net 误判走代理）
+  - DOMAIN-SUFFIX,battlenet.com.cn,全球直连
+  - DOMAIN-SUFFIX,blizzardgames.cn,全球直连
+  - DOMAIN-SUFFIX,blizzard.cn,全球直连
+  - DOMAIN-SUFFIX,blzstatic.cn,全球直连
+  - DOMAIN-SUFFIX,bnet.163.com,全球直连
+  - DOMAIN-SUFFIX,blz.nosdn.127.net,全球直连
+  - DOMAIN,cn.actual.battle.net,全球直连
+  - DOMAIN,cn.patch.battle.net,全球直连
+  - DOMAIN,cn.launcher.battle.net,全球直连
+  - DOMAIN,cn.account.battle.net,全球直连
+  - DOMAIN,cn.shop.battle.net,全球直连
+  - DOMAIN,cn.blizzard.com,全球直连
   - RULE-SET,Google_CN,全球直连
   - RULE-SET,Microsoft_CN,全球直连
   - RULE-SET,Apple_CN,全球直连

@@ -1,7 +1,7 @@
 /**
  * Mihomo Configuration Script
  * Leo Bennett | Optimized
- * Ver 5.33 | Update: 2026-12-28
+ * Ver 5.34 | Update: 2026-12-28
  */
 
 function main(config, profileName) {
@@ -147,19 +147,21 @@ function main(config, profileName) {
       "direct-nameserver-follow-policy": true,
       ipv6: false,
       "default-nameserver": ["223.5.5.5", "119.29.29.29"],
-      "direct-nameserver": ["system", "223.5.5.5", "119.29.29.29"],
-      nameserver: ["https://8.8.8.8/dns-query#节点选择", "https://1.1.1.1/dns-query#节点选择"],
-      "proxy-server-nameserver": ["https://223.5.5.5/dns-query", "119.29.29.29"],
+      "direct-nameserver": ["https://223.5.5.5/dns-query", "https://223.6.6.6/dns-query"],
+      nameserver: ["https://8.8.8.8/dns-query", "https://1.1.1.1/dns-query"],
+      "proxy-server-nameserver": ["https://223.5.5.5/dns-query", "https://223.6.6.6/dns-query"],
       "nameserver-policy": {
         'rule-set:CN,Private,Apple_CN,Microsoft_CN,Games_CN,Google_CN,steam_cn': [
           "https://223.5.5.5/dns-query",
-          "tls://223.6.6.6",
-          "119.29.29.29"
+          "https://223.6.6.6/dns-query",
+          "tls://223.5.5.5"
         ]
       },
       "fake-ip-filter": [
         "*.lan",
         "*.local",
+        "+.battlenet.com.cn",
+        "+.blzstatic.cn",
         "geosite:private",
         "geosite:connectivity-check",
         "time.*.com",
@@ -171,7 +173,7 @@ function main(config, profileName) {
     // 4. 规则提供者
     config["rule-providers"] = {
       // Core
-      "Fake-IP-Filter": createProvider("https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/fakeip-filter.mrs", "./rules/fakeip-filter.mrs"),
+      "Fake-IP-Filter": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/fakeip-filter.mrs", "./rules/fakeip-filter.mrs"),
       "Private": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs", "./rules/Private.mrs"),
       "NoAds": createProvider("https://testingcf.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.mrs", "./rules/AWAvenue-Ads.mrs"),
       // CN 直连前置
@@ -181,15 +183,15 @@ function main(config, profileName) {
       "Google_CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google-cn.mrs", "./rules/Google_CN.mrs"),
       // Media & AI
       "AI": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-!cn.mrs", "./rules/AI.mrs"),
-      "GlobalMedia": createProvider("https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/media.mrs", "./rules/GlobalMedia.mrs"),
+      "GlobalMedia": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/media.mrs", "./rules/GlobalMedia.mrs"),
       "YouTube": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs", "./rules/YouTube.mrs"),
       "Netflix": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/netflix.mrs", "./rules/Netflix.mrs"),
       "Netflix_IP": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/netflix.mrs", "./rules/Netflix_IP.mrs", "http", "ipcidr", "mrs"),
       // Gaming
       "SteamCN": createProvider("https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.list", "./rules/SteamCN.list", "http", "classical", "text"),
       "steam_cn": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs", "./rules/steam_cn.mrs"),
-      "Games_CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games@cn.mrs", "./rules/Games_CN.mrs"),
-      "Games": createProvider("https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/games.mrs", "./rules/games.mrs"),
+      "Games_CN": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games-cn.mrs", "./rules/Games_CN.mrs"),
+      "Games": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs", "./rules/games.mrs"),
       // Social
       "Telegram": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs", "./rules/Telegram.mrs"),
       "Telegram_IP": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/telegram.mrs", "./rules/Telegram_IP.mrs", "http", "ipcidr", "mrs"),
@@ -269,7 +271,7 @@ function main(config, profileName) {
       createGroup("全球直连", "select", Icons.Direct, ["DIRECT", "节点选择"]),
       createGroup("广告拦截", "select", Icons.AdBlock, ["REJECT", "DIRECT"]),
       createGroup("漏网之鱼", "select", Icons.Final, ["节点选择", "自动选择", "DIRECT", "香港节点", "台湾节点", "日本节点", "美国节点"]),
-      createGroup("订阅更新", "select", Icons.Update, ["节点选择", "DIRECT"])
+      createGroup("订阅更新", "select", Icons.Update, ["DIRECT", "节点选择"])
     ];
 
     // 6. 分流规则
@@ -299,6 +301,19 @@ function main(config, profileName) {
       "RULE-SET,SteamCN,全球直连",
       "RULE-SET,steam_cn,全球直连",
       "RULE-SET,Games_CN,全球直连",
+      // 战网国服直连（优先于 Games，防止被 +.battle.net 误判走代理）
+      "DOMAIN-SUFFIX,battlenet.com.cn,全球直连",
+      "DOMAIN-SUFFIX,blizzardgames.cn,全球直连",
+      "DOMAIN-SUFFIX,blizzard.cn,全球直连",
+      "DOMAIN-SUFFIX,blzstatic.cn,全球直连",
+      "DOMAIN-SUFFIX,bnet.163.com,全球直连",
+      "DOMAIN-SUFFIX,blz.nosdn.127.net,全球直连",
+      "DOMAIN,cn.actual.battle.net,全球直连",
+      "DOMAIN,cn.patch.battle.net,全球直连",
+      "DOMAIN,cn.launcher.battle.net,全球直连",
+      "DOMAIN,cn.account.battle.net,全球直连",
+      "DOMAIN,cn.shop.battle.net,全球直连",
+      "DOMAIN,cn.blizzard.com,全球直连",
       "RULE-SET,Google_CN,全球直连",
       "RULE-SET,Microsoft_CN,全球直连",
       "RULE-SET,Apple_CN,全球直连",
