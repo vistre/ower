@@ -1,10 +1,11 @@
 /**
  * Mihomo Configuration Script
  * Leo Bennett | Optimized
- * Ver 5.32 | Update: 2026-12-28
+ * Ver 5.33 | Update: 2026-12-28
  */
 
-function main(config) {
+function main(config, profileName) {
+  if (!config || typeof config !== "object") return config;
   try {
     // 0. 辅助函数
     const createProvider = (url, path, type = "http", behavior = "domain", format = "mrs", interval = 86400, proxy = "订阅更新") => ({
@@ -16,13 +17,10 @@ function main(config) {
         name, type, icon,
         ...options
       };
-      // 自动判断是 proxies 数组还是 filter 字符串
       if (Array.isArray(proxies_or_filter)) {
         group.proxies = proxies_or_filter;
-      } else if (typeof proxies_or_filter === "string") {
+      } else if (typeof proxies_or_filter === "string" && proxies_or_filter.length > 0) {
         group.filter = proxies_or_filter;
-        // 如果是手动切换，不要 include-all (根据 YAML 逻辑，手动切换虽然 filter 很大，但也可以 include-all)
-        // YAML 中 use_all_provider 对所有组生效
         group["include-all"] = true;
       }
       return group;
@@ -31,8 +29,8 @@ function main(config) {
     // 1. 基础设置
     const generalConfig = {
       "mixed-port": 7890,
-      "redir-port": 9797,
-      "tproxy-port": 9898,
+      "redir-port": 0,
+      "tproxy-port": 0,
       "mode": "Rule",
       "ipv6": false,
       "allow-lan": true,
@@ -41,8 +39,10 @@ function main(config) {
       "log-level": "warning",
       "find-process-mode": "strict",
       "tcp-concurrent": true,
+      "keep-alive-idle": 600,
       "keep-alive-interval": 30,
       "geodata-mode": true,
+      "geodata-loader": "memconservative",
       "geo-auto-update": true,
       "geo-update-interval": 24,
       "external-controller": "127.0.0.1:9090",
@@ -63,26 +63,30 @@ function main(config) {
       interval: 30
     };
 
-    // 手动添加指纹
+    // 按支持 uTLS 的协议精准注入指纹（覆盖隐式 TLS 的 trojan/anytls，避免误注非 TLS 节点）
+    const utlsTypes = new Set(["vless", "vmess", "trojan", "anytls"]);
     if (Array.isArray(config.proxies)) {
       config.proxies.forEach(p => {
-        if ((p.tls || p.network === 'ws' || p.network === 'grpc') && !p["client-fingerprint"]) {
+        if (
+          p &&
+          utlsTypes.has(p.type) &&
+          (p.type === "trojan" || p.type === "anytls" || p.tls === true || p["reality-opts"]) &&
+          !p["client-fingerprint"]
+        ) {
           p["client-fingerprint"] = "chrome";
         }
       });
     }
 
-    // 2. 内核功能
+    // 2. 内核功能（Windows & Android 双端通用）
     config["tun"] = {
       enable: true,
       stack: "mixed",
       device: "meta",
-      mtu: 9000,
-      "exclude-uid": [10320, 10321, 10461, 99910320, 99910461],
+      mtu: 1500,
       "dns-hijack": ["any:53", "tcp://any:53"],
       "auto-route": true,
       "strict-route": true,
-      "auto-redirect": true,
       "auto-detect-interface": true,
       // 路由层直接排除内网/保留网段（不进 TUN 网卡）；198.18.0.0/15 是 fake-ip 段必须留在 TUN 内，故不排除
       "route-exclude-address": [
@@ -103,13 +107,24 @@ function main(config) {
       sniff: {
         TLS: { ports: [443, 8443] },
         HTTP: { ports: [80, "8080-8880"] },
-        QUIC: { ports: [443, 8443] }
+        QUIC: { ports: [443, 8443], "override-destination": false }
       },
+      "skip-dst-address": [
+        "127.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10",
+        "172.16.0.0/12", "192.168.0.0/16", "224.0.0.0/4",
+        "::1/128", "fc00::/7", "fe80::/10"
+      ],
       "skip-domain": [
         "+.lan",
         "+.local",
         "+.push.apple.com",
-        "Mijia Cloud"
+        "Mijia Cloud",
+        "geosite:private",
+        "+.weixin.qq.com",
+        "+.qq.com",
+        "+.tencent.com",
+        "+.steamserver.net",
+        "+.battlenet.com.cn"
       ]
     };
 
@@ -125,18 +140,30 @@ function main(config) {
       enable: true,
       listen: ":1053",
       "use-hosts": true,
+      "cache-algorithm": "arc",
       "enhanced-mode": "fake-ip",
       "fake-ip-range": "198.18.0.1/16",
       "respect-rules": true,
+      "direct-nameserver-follow-policy": true,
       ipv6: false,
       "default-nameserver": ["223.5.5.5", "119.29.29.29"],
-      "direct-nameserver": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"],
-      nameserver: ["https://8.8.8.8/dns-query", "https://1.1.1.1/dns-query"],
-      "proxy-server-nameserver": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"],
+      "direct-nameserver": ["system", "223.5.5.5", "119.29.29.29"],
+      nameserver: ["https://8.8.8.8/dns-query#节点选择", "https://1.1.1.1/dns-query#节点选择"],
+      "proxy-server-nameserver": ["https://223.5.5.5/dns-query", "119.29.29.29"],
       "nameserver-policy": {
-        'rule-set:CN,Private': ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]
+        'rule-set:CN,Private,Apple_CN,Microsoft_CN,Games_CN,Google_CN,steam_cn': [
+          "https://223.5.5.5/dns-query",
+          "tls://223.6.6.6",
+          "119.29.29.29"
+        ]
       },
       "fake-ip-filter": [
+        "*.lan",
+        "*.local",
+        "geosite:private",
+        "geosite:connectivity-check",
+        "time.*.com",
+        "ntp.*.com",
         "rule-set:Fake-IP-Filter"
       ]
     };
@@ -144,21 +171,25 @@ function main(config) {
     // 4. 规则提供者
     config["rule-providers"] = {
       // Core
-      "Fake-IP-Filter": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/fakeip-filter.mrs", "./rules/fakeip-filter.mrs"),
+      "Fake-IP-Filter": createProvider("https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/fakeip-filter.mrs", "./rules/fakeip-filter.mrs"),
       "Private": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/private.mrs", "./rules/Private.mrs"),
       "NoAds": createProvider("https://testingcf.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.mrs", "./rules/AWAvenue-Ads.mrs"),
-      // CN
+      // CN 直连前置
       "CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs", "./rules/CN.mrs"),
+      "Apple_CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-cn.mrs", "./rules/Apple_CN.mrs"),
+      "Microsoft_CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft@cn.mrs", "./rules/Microsoft_CN.mrs"),
+      "Google_CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google-cn.mrs", "./rules/Google_CN.mrs"),
       // Media & AI
-      "OpenAI": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/openai.mrs", "./rules/OpenAI.mrs"),
-      "GlobalMedia": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/media.mrs", "./rules/GlobalMedia.mrs"),
+      "AI": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-!cn.mrs", "./rules/AI.mrs"),
+      "GlobalMedia": createProvider("https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/media.mrs", "./rules/GlobalMedia.mrs"),
       "YouTube": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs", "./rules/YouTube.mrs"),
       "Netflix": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/netflix.mrs", "./rules/Netflix.mrs"),
       "Netflix_IP": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/netflix.mrs", "./rules/Netflix_IP.mrs", "http", "ipcidr", "mrs"),
       // Gaming
       "SteamCN": createProvider("https://testingcf.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.list", "./rules/SteamCN.list", "http", "classical", "text"),
       "steam_cn": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs", "./rules/steam_cn.mrs"),
-      "Games": createProvider("https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs", "./rules/games.mrs"),
+      "Games_CN": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games@cn.mrs", "./rules/Games_CN.mrs"),
+      "Games": createProvider("https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/games.mrs", "./rules/games.mrs"),
       // Social
       "Telegram": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs", "./rules/Telegram.mrs"),
       "Telegram_IP": createProvider("https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo-lite/geoip/telegram.mrs", "./rules/Telegram_IP.mrs", "http", "ipcidr", "mrs"),
@@ -173,10 +204,12 @@ function main(config) {
     };
 
     // 5. 策略组
-    // 保留全部可用节点（用于"手动切换"等全量组）
-    const filterAll = ".*";
-    // 仅保留主力地区并剔除低倍率节点（用于"自动选择"等优选组）
-    const filterMain = "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))";
+    // 仅剔除无效公告/信息节点（用于"手动切换"、"低倍率节点"等全量组）
+    const excludeInfo = "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效)";
+    // 剔除无效公告节点及低倍率 0.x× 节点（用于主力地区优选，保留 [Kitty]）
+    const excludeMain = "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))";
+    // 仅保留主力地区（用于"自动选择"等优选组）
+    const filterMain = "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)";
 
     const Icons = {
       Proxy: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Proxy.png",
@@ -208,35 +241,35 @@ function main(config) {
 
     config["proxy-groups"] = [
       createGroup("节点选择", "select", Icons.Proxy, ["自动选择", "香港节点", "台湾节点", "日本节点", "新加坡节点", "美国节点", "手动切换", "低倍率节点", "其他地区", "DIRECT", "REJECT"]),
-      createGroup("自动选择", "url-test", Icons.Auto, filterMain, { tolerance: 50, interval: 300 }),
-      createGroup("手动切换", "select", Icons.Select, filterAll),
-      createGroup("Google/Gemini", "select", Icons.Google, "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"),
-      createGroup("OpenAI", "select", Icons.ChatGPT, ["美国节点", "日本节点", "新加坡节点", "台湾节点", "韩国节点", "其他地区"]),
+      createGroup("自动选择", "url-test", Icons.Auto, filterMain, { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("手动切换", "select", Icons.Select, null, { "exclude-filter": excludeInfo, "include-all": true }),
+      createGroup("Google/Gemini", "select", Icons.Google, "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)", { "exclude-filter": excludeMain }),
+      createGroup("AI", "select", Icons.ChatGPT, ["美国节点", "日本节点", "新加坡节点", "台湾节点", "韩国节点", "其他地区"]),
 
-      createGroup("Emby", "select", Icons.Emby, "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)(?!.*(日本|JP|🇯🇵|(0\\.\\d+|0)(\\s)*(x|×|倍)))", { proxies: ["DIRECT", "低倍率节点"] }),
+      createGroup("Emby", "select", Icons.Emby, "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)", { "exclude-filter": "(?i)(日本|JP|🇯🇵|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))", proxies: ["DIRECT", "低倍率节点"] }),
       createGroup("油管视频", "select", Icons.YouTube, ["自动选择", "节点选择", "香港节点", "台湾节点", "新加坡节点", "日本节点", "美国节点", "韩国节点", "低倍率节点"]),
       createGroup("奈飞视频", "select", Icons.Netflix, ["自动选择", "节点选择", "新加坡节点", "香港节点", "台湾节点", "日本节点", "美国节点", "低倍率节点"]),
       createGroup("国外媒体", "select", Icons.Media, ["自动选择", "节点选择", "香港节点", "台湾节点", "新加坡节点", "日本节点", "美国节点", "低倍率节点"]),
 
-      createGroup("电报消息", "select", Icons.Telegram, "(?i)(新加坡|SG|🇸🇬|香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|韩国|KR|🇰🇷|马来|MY|🇲🇾|泰国|TH|🇹🇭|越南|VN|🇻🇳|印尼|ID|🇮🇩|菲律宾|PH|🇵🇭)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { proxies: ["低倍率节点", "自动选择"] }),
+      createGroup("电报消息", "select", Icons.Telegram, "(?i)(新加坡|SG|🇸🇬|香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|韩国|KR|🇰🇷|马来|MY|🇲🇾|泰国|TH|🇹🇭|越南|VN|🇻🇳|印尼|ID|🇮🇩|菲律宾|PH|🇵🇭)", { "exclude-filter": excludeMain, proxies: ["低倍率节点", "自动选择"] }),
       createGroup("微软服务", "select", Icons.Microsoft, ["节点选择", "DIRECT", "美国节点", "香港节点", "台湾节点"]),
       createGroup("苹果服务", "select", Icons.Apple, ["节点选择", "DIRECT", "美国节点", "香港节点", "台湾节点"]),
       createGroup("谷歌FCM", "select", Icons.Google, ["DIRECT", "节点选择", "美国节点", "香港节点", "台湾节点", "日本节点", "新加坡节点"]),
       createGroup("游戏平台", "select", Icons.Game, ["节点选择", "DIRECT", "香港节点", "日本节点", "美国节点"]),
 
-      createGroup("低倍率节点", "url-test", Icons.LowRate, "(?i)(\\[Kitty\\]|(0\\.\\d+|0)(\\s)*(x|×|倍)|free|low|公益|低倍)", { tolerance: 50, interval: 300 }),
-      createGroup("香港节点", "url-test", Icons.HK, "(?i)(香港|HK|🇭🇰)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { tolerance: 50, interval: 300 }),
-      createGroup("日本节点", "url-test", Icons.JP, "(?i)(日本|JP|🇯🇵)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { tolerance: 50, interval: 300 }),
-      createGroup("美国节点", "url-test", Icons.US, "(?i)(美国|USA|US|🇺🇸)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { tolerance: 50, interval: 300 }),
-      createGroup("台湾节点", "url-test", Icons.TW, "(?i)(台湾|TW|🇹🇼)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { tolerance: 50, interval: 300 }),
-      createGroup("新加坡节点", "url-test", Icons.SG, "(?i)(新加坡|SG|🇸🇬)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { tolerance: 50, interval: 300 }),
-      createGroup("韩国节点", "url-test", Icons.KR, "(?i)(韩国|KR|🇰🇷)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))", { tolerance: 50, interval: 300 }),
-      createGroup("其他地区", "select", Icons.Global, "^(?i)(?!.*(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|(0\\.\\d+|0)(\\s)*(x|×|倍))).*$"),
+      createGroup("低倍率节点", "url-test", Icons.LowRate, "(?i)(\\[Kitty\\]|(0\\.\\d+|0)(\\s)*(x|×|倍)|free|low|公益|低倍)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeInfo }),
+      createGroup("香港节点", "url-test", Icons.HK, "(?i)(香港|HK|🇭🇰)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("日本节点", "url-test", Icons.JP, "(?i)(日本|JP|🇯🇵)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("美国节点", "url-test", Icons.US, "(?i)(美国|USA|US|🇺🇸)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("台湾节点", "url-test", Icons.TW, "(?i)(台湾|TW|🇹🇼)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("新加坡节点", "url-test", Icons.SG, "(?i)(新加坡|SG|🇸🇬)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("韩国节点", "url-test", Icons.KR, "(?i)(韩国|KR|🇰🇷)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
+      createGroup("其他地区", "select", Icons.Global, null, { "exclude-filter": "(?i)(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))", "include-all": true }),
 
       createGroup("全球直连", "select", Icons.Direct, ["DIRECT", "节点选择"]),
       createGroup("广告拦截", "select", Icons.AdBlock, ["REJECT", "DIRECT"]),
       createGroup("漏网之鱼", "select", Icons.Final, ["节点选择", "自动选择", "DIRECT", "香港节点", "台湾节点", "日本节点", "美国节点"]),
-      createGroup("订阅更新", "select", Icons.Update, ["DIRECT", "节点选择"])
+      createGroup("订阅更新", "select", Icons.Update, ["节点选择", "DIRECT"])
     ];
 
     // 6. 分流规则
@@ -265,10 +298,14 @@ function main(config) {
 
       "RULE-SET,SteamCN,全球直连",
       "RULE-SET,steam_cn,全球直连",
+      "RULE-SET,Games_CN,全球直连",
+      "RULE-SET,Google_CN,全球直连",
+      "RULE-SET,Microsoft_CN,全球直连",
+      "RULE-SET,Apple_CN,全球直连",
       "RULE-SET,GoogleFCM,谷歌FCM",
       "RULE-SET,Google,Google/Gemini",
       "RULE-SET,Google_IP,Google/Gemini,no-resolve",
-      "RULE-SET,OpenAI,OpenAI",
+      "RULE-SET,AI,AI",
       "RULE-SET,Telegram,电报消息",
       "RULE-SET,Telegram_IP,电报消息,no-resolve",
       "RULE-SET,Microsoft,微软服务",

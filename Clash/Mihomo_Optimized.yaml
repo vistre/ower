@@ -1,11 +1,11 @@
 # Mihomo Configuration | Leo Bennett | Optimized
-# Ver 5.32 | Update: 2026-12-28
+# Ver 5.33 | Update: 2026-12-28
 # Core: Meta | Mode: Rule
 
 # 1. 基础设置
 mixed-port: 7890
-redir-port: 9797
-tproxy-port: 9898
+redir-port: 0
+tproxy-port: 0
 mode: Rule
 bind-address: '*'
 ipv6: false
@@ -14,8 +14,10 @@ unified-delay: true
 log-level: warning
 find-process-mode: strict
 tcp-concurrent: true
+keep-alive-idle: 600
 keep-alive-interval: 30
 geodata-mode: true
+geodata-loader: memconservative
 geo-auto-update: true
 geo-update-interval: 24
 external-controller: 127.0.0.1:9090
@@ -35,17 +37,15 @@ ntp:
 
 # 2. 系统接口 & 流量识别
 tun:
-  exclude-uid: [10320,10321,10461,99910320,99910461]
   enable: true
   stack: mixed
   device: meta
-  mtu: 9000
+  mtu: 1500
   dns-hijack:
     - any:53
     - tcp://any:53
   auto-route: true
   strict-route: true
-  auto-redirect: true
   auto-detect-interface: true
   # 路由层直接排除内网/保留网段（不进 TUN 网卡）；198.18.0.0/15 是 fake-ip 段必须留在 TUN 内，故不排除
   route-exclude-address:
@@ -77,50 +77,76 @@ sniffer:
   sniff:
     TLS: {ports: [443, 8443]}
     HTTP: {ports: [80, 8080-8880]}
-    QUIC: {ports: [443, 8443]}
+    QUIC: {ports: [443, 8443], override-destination: false}
+  skip-dst-address:
+    - 127.0.0.0/8
+    - 10.0.0.0/8
+    - 100.64.0.0/10
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 224.0.0.0/4
+    - "::1/128"
+    - "fc00::/7"
+    - "fe80::/10"
   skip-domain:
     - '+.lan'
     - '+.local'
     - '+.push.apple.com'
     - 'Mijia Cloud'
+    - 'geosite:private'
+    - '+.weixin.qq.com'
+    - '+.qq.com'
+    - '+.tencent.com'
+    - '+.steamserver.net'
+    - '+.battlenet.com.cn'
 
 # 3. DNS 设置
 dns:
   enable: true
   listen: :1053
   use-hosts: true
+  cache-algorithm: arc
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
   respect-rules: true
+  direct-nameserver-follow-policy: true
   ipv6: false
-  # 默认 DNS (Foreign DoH)
+  # 默认 DNS (Foreign DoH，显式绑定代理出口防止误切直连失效)
   nameserver:
-    - https://8.8.8.8/dns-query
-    - https://1.1.1.1/dns-query
-    
+    - https://8.8.8.8/dns-query#节点选择
+    - https://1.1.1.1/dns-query#节点选择
+
   # 引导 DNS (用于解析 DoH 域名)
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
 
-  # 直连 DNS (命中 DIRECT 时二次解析最优本地 CDN)
+  # 直连 DNS (命中 DIRECT 时优先本地高精度 CDN 调度，规避 DoH 429 限速)
   direct-nameserver:
-    - https://223.5.5.5/dns-query
-    - https://1.12.12.12/dns-query
+    - system
+    - 223.5.5.5
+    - 119.29.29.29
 
   # 代理 DNS (用于解析节点域名)
   proxy-server-nameserver:
     - https://223.5.5.5/dns-query
-    - https://1.12.12.12/dns-query
+    - 119.29.29.29
 
   # 分流策略
   nameserver-policy:
-    'rule-set:CN,Private':
+    'rule-set:CN,Private,Apple_CN,Microsoft_CN,Games_CN,Google_CN,steam_cn':
       - https://223.5.5.5/dns-query
-      - https://1.12.12.12/dns-query
+      - tls://223.6.6.6
+      - 119.29.29.29
 
-  # Fake-IP 过滤
+  # Fake-IP 过滤 (本地内置兜底 + 远程规则集)
   fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - 'geosite:private'
+    - 'geosite:connectivity-check'
+    - 'time.*.com'
+    - 'ntp.*.com'
     - "rule-set:Fake-IP-Filter"
 
 # 4. 资源路径
@@ -132,10 +158,12 @@ geox-url:
 
 # 5. 代理提供者
 _anchor:
-  # 保留全部可用节点（用于"手动切换"等全量组）
-  filter_all: &filter_all ".*"
-  # 仅保留主力地区并剔除低倍率节点（用于"自动选择"等优选组）
-  filter_main: &filter_main "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+  # 仅剔除无效公告/信息节点（用于手动切换、低倍率节点等）
+  exclude_info: &exclude_info "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效)"
+  # 剔除无效公告节点及低倍率 0.x× 节点（用于主力地区优选，保留 [Kitty]）
+  exclude_main: &exclude_main "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))"
+  # 仅保留主力地区（用于"自动选择"等优选组）
+  filter_main: &filter_main "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)"
   # 统一引入 proxy1 订阅文件
   use_provider: &use_all_provider
     use: [proxy1]
@@ -149,6 +177,7 @@ proxy-providers:
       url: https://cp.cloudflare.com
       interval: 300
       timeout: 5000
+      lazy: true
       expected-status: 204
 
 proxy-groups:
@@ -163,22 +192,25 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png"
     tolerance: 50
     interval: 300
-    filter: *filter_main   # 这里已经改成了专用的主力地区过滤器
+    lazy: true
+    filter: *filter_main
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 手动切换
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/shindgewongxj/WHATSINStash@master/icon/select.png"
-    filter: *filter_all    # 手动切换保留了全部地区的节点
+    exclude-filter: *exclude_info
     <<: *use_all_provider
 
   - name: Google/Gemini
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google_Search.png"
-    filter: "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    filter: "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
-  - name: OpenAI
+  - name: AI
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png"
     proxies: [美国节点, 日本节点, 新加坡节点, 台湾节点, 韩国节点, 其他地区]
@@ -187,7 +219,8 @@ proxy-groups:
   - name: Emby
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Emby.png"
-    filter: "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)(?!.*(日本|JP|🇯🇵|(0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    filter: "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)"
+    exclude-filter: "(?i)(日本|JP|🇯🇵|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))"
     proxies: [DIRECT, 低倍率节点]
     <<: *use_all_provider
 
@@ -210,7 +243,8 @@ proxy-groups:
   - name: 电报消息
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Telegram.png"
-    filter: "(?i)(新加坡|SG|🇸🇬|香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|韩国|KR|🇰🇷|马来|MY|🇲🇾|泰国|TH|🇹🇭|越南|VN|🇻🇳|印尼|ID|🇮🇩|菲律宾|PH|🇵🇭)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    filter: "(?i)(新加坡|SG|🇸🇬|香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|韩国|KR|🇰🇷|马来|MY|🇲🇾|泰国|TH|🇹🇭|越南|VN|🇻🇳|印尼|ID|🇮🇩|菲律宾|PH|🇵🇭)"
+    exclude-filter: *exclude_main
     proxies: [低倍率节点, 自动选择]
     <<: *use_all_provider
 
@@ -240,7 +274,9 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/shindgewongxj/WHATSINStash@master/icon/categorypig.png"
     tolerance: 50
     interval: 300
+    lazy: true
     filter: "(?i)(\\[Kitty\\]|(0\\.\\d+|0)(\\s)*(x|×|倍)|free|low|公益|低倍)"
+    exclude-filter: *exclude_info
     <<: *use_all_provider
 
   - name: 香港节点
@@ -248,7 +284,9 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png"
     tolerance: 50
     interval: 300
-    filter: "(?i)(香港|HK|🇭🇰)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    lazy: true
+    filter: "(?i)(香港|HK|🇭🇰)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 日本节点
@@ -256,7 +294,9 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png"
     tolerance: 50
     interval: 300
-    filter: "(?i)(日本|JP|🇯🇵)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    lazy: true
+    filter: "(?i)(日本|JP|🇯🇵)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 美国节点
@@ -264,7 +304,9 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/United_States.png"
     tolerance: 50
     interval: 300
-    filter: "(?i)(美国|USA|US|🇺🇸)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    lazy: true
+    filter: "(?i)(美国|USA|US|🇺🇸)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 台湾节点
@@ -272,7 +314,9 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Taiwan.png"
     tolerance: 50
     interval: 300
-    filter: "(?i)(台湾|TW|🇹🇼)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    lazy: true
+    filter: "(?i)(台湾|TW|🇹🇼)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 新加坡节点
@@ -280,7 +324,9 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Singapore.png"
     tolerance: 50
     interval: 300
-    filter: "(?i)(新加坡|SG|🇸🇬)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    lazy: true
+    filter: "(?i)(新加坡|SG|🇸🇬)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 韩国节点
@@ -288,13 +334,15 @@ proxy-groups:
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Korea.png"
     tolerance: 50
     interval: 300
-    filter: "(?i)(韩国|KR|🇰🇷)(?!.*((0\\.\\d+|0)(\\s)*(x|×|倍)))"
+    lazy: true
+    filter: "(?i)(韩国|KR|🇰🇷)"
+    exclude-filter: *exclude_main
     <<: *use_all_provider
 
   - name: 其他地区
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png"
-    filter: "^(?i)(?!.*(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|(0\\.\\d+|0)(\\s)*(x|×|倍))).*$"
+    exclude-filter: "(?i)(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))"
     <<: *use_all_provider
 
   - name: 全球直连
@@ -315,7 +363,7 @@ proxy-groups:
   - name: 订阅更新
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/GitMetaio/Surfing@main/app/icon/Update.svg"
-    proxies: [DIRECT, 节点选择]
+    proxies: [节点选择, DIRECT]
 
 # 7. 规则提供者
 rule-providers:
@@ -327,7 +375,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/fakeip-filter.mrs
-    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/fakeip-filter.mrs"
+    url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/fakeip-filter.mrs"
 
   Private:
     type: http
@@ -347,7 +395,7 @@ rule-providers:
     path: ./rules/AWAvenue-Ads.mrs
     url: "https://testingcf.jsdelivr.net/gh/TG-Twilight/AWAvenue-Ads-Rule@main/Filters/AWAvenue-Ads-Rule-Clash.mrs"
 
-  # 国内
+  # 国内直连前置
   CN:
     type: http
     behavior: domain
@@ -357,15 +405,42 @@ rule-providers:
     path: ./rules/CN.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs"
 
-  # AI & 媒体
-  OpenAI:
+  Apple_CN:
     type: http
     behavior: domain
     format: mrs
     interval: 86400
     proxy: 订阅更新
-    path: ./rules/OpenAI.mrs
-    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/openai.mrs"
+    path: ./rules/Apple_CN.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-cn.mrs"
+
+  Microsoft_CN:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Microsoft_CN.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft@cn.mrs"
+
+  Google_CN:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Google_CN.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google-cn.mrs"
+
+  # AI & 媒体
+  AI:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/AI.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ai-!cn.mrs"
 
   GlobalMedia:
     type: http
@@ -374,7 +449,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/GlobalMedia.mrs
-    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/media.mrs"
+    url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/media.mrs"
 
   YouTube:
     type: http
@@ -422,6 +497,15 @@ rule-providers:
     path: ./rules/steam_cn.mrs
     url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/steam@cn.mrs"
 
+  Games_CN:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 订阅更新
+    path: ./rules/Games_CN.mrs
+    url: "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-games@cn.mrs"
+
   Games:
     type: http
     behavior: domain
@@ -429,7 +513,7 @@ rule-providers:
     interval: 86400
     proxy: 订阅更新
     path: ./rules/games.mrs
-    url: "https://testingcf.jsdelivr.net/gh/DustinWin/ruleset_geodata@mihomo-ruleset/games.mrs"
+    url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/games.mrs"
 
   # 社交 & 基础
   Telegram:
@@ -549,10 +633,14 @@ rules:
 
   - RULE-SET,SteamCN,全球直连
   - RULE-SET,steam_cn,全球直连
+  - RULE-SET,Games_CN,全球直连
+  - RULE-SET,Google_CN,全球直连
+  - RULE-SET,Microsoft_CN,全球直连
+  - RULE-SET,Apple_CN,全球直连
   - RULE-SET,GoogleFCM,谷歌FCM
   - RULE-SET,Google,Google/Gemini
   - RULE-SET,Google_IP,Google/Gemini,no-resolve
-  - RULE-SET,OpenAI,OpenAI
+  - RULE-SET,AI,AI
   - RULE-SET,Telegram,电报消息
   - RULE-SET,Telegram_IP,电报消息,no-resolve
   - RULE-SET,Microsoft,微软服务
