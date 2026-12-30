@@ -1,14 +1,6 @@
 # Mihomo Overwrite Configuration (General) | Leo Bennett | Optimized
 # Ver 1.1 | Update: 2026-12-30
-# 用于 Clash Verge Rev / Mihomo Party 通用覆写配置（不含低倍率节点分组与个人私有规则）
-
-# 包含的基础内容：
-# - 基础核心与高级参数 (Settings, Tun, DNS, Sniffer)
-# - 锚点 (_anchor)
-# - 策略组 (proxy-groups)
-# - 规则提供者 (rule-providers)
-# - 分流规则 (rules)
-
+# 用于 Clash Verge Rev / Mihomo Party 通用覆写配置
 # 1. 基础设置
 mixed-port: 7890
 mode: Rule
