@@ -1,7 +1,7 @@
 /**
  * Mihomo Configuration Script
  * Leo Bennett | Optimized
- * Ver 5.34 | Update: 2026-12-28
+ * Ver 5.35 | Update: 2026-12-30
  */
 
 function main(config, profileName) {
@@ -209,7 +209,7 @@ function main(config, profileName) {
     // 仅剔除无效公告/信息节点（用于"手动切换"、"低倍率节点"等全量组）
     const excludeInfo = "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效)";
     // 剔除无效公告节点及低倍率 0.x× 节点（用于主力地区优选，保留 [Kitty]）
-    const excludeMain = "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))";
+    const excludeMain = "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍))";
     // 仅保留主力地区（用于"自动选择"等优选组）
     const filterMain = "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)";
 
@@ -248,7 +248,7 @@ function main(config, profileName) {
       createGroup("Google/Gemini", "select", Icons.Google, "(?i)(香港|HK|🇭🇰|澳门|MO|🇲🇴|美国|USA|US|🇺🇸|日本|JP|🇯🇵|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|英国|UK|🇬🇧|加拿大|CA|🇨🇦|法国|FR|🇫🇷|德国|DE|🇩🇪|澳洲|AU|🇦🇺)", { "exclude-filter": excludeMain }),
       createGroup("AI", "select", Icons.ChatGPT, ["美国节点", "日本节点", "新加坡节点", "台湾节点", "韩国节点", "其他地区"]),
 
-      createGroup("Emby", "select", Icons.Emby, "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)", { "exclude-filter": "(?i)(日本|JP|🇯🇵|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))", proxies: ["DIRECT", "低倍率节点"] }),
+      createGroup("Emby", "select", Icons.Emby, "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)", { "exclude-filter": "(?i)(日本|JP|🇯🇵|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍))", proxies: ["DIRECT", "低倍率节点"] }),
       createGroup("油管视频", "select", Icons.YouTube, ["自动选择", "节点选择", "香港节点", "台湾节点", "新加坡节点", "日本节点", "美国节点", "韩国节点", "低倍率节点"]),
       createGroup("奈飞视频", "select", Icons.Netflix, ["自动选择", "节点选择", "新加坡节点", "香港节点", "台湾节点", "日本节点", "美国节点", "低倍率节点"]),
       createGroup("国外媒体", "select", Icons.Media, ["自动选择", "节点选择", "香港节点", "台湾节点", "新加坡节点", "日本节点", "美国节点", "低倍率节点"]),
@@ -259,14 +259,14 @@ function main(config, profileName) {
       createGroup("谷歌FCM", "select", Icons.Google, ["DIRECT", "节点选择", "美国节点", "香港节点", "台湾节点", "日本节点", "新加坡节点"]),
       createGroup("游戏平台", "select", Icons.Game, ["节点选择", "DIRECT", "香港节点", "日本节点", "美国节点"]),
 
-      createGroup("低倍率节点", "url-test", Icons.LowRate, "(?i)(\\[Kitty\\]|(0\\.\\d+|0)(\\s)*(x|×|倍)|free|low|公益|低倍)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeInfo }),
+      createGroup("低倍率节点", "url-test", Icons.LowRate, "(?i)(\\[Kitty\\]|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍)|free|low|公益|低倍)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeInfo }),
       createGroup("香港节点", "url-test", Icons.HK, "(?i)(香港|HK|🇭🇰)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
       createGroup("日本节点", "url-test", Icons.JP, "(?i)(日本|JP|🇯🇵)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
       createGroup("美国节点", "url-test", Icons.US, "(?i)(美国|USA|US|🇺🇸)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
       createGroup("台湾节点", "url-test", Icons.TW, "(?i)(台湾|TW|🇹🇼)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
       createGroup("新加坡节点", "url-test", Icons.SG, "(?i)(新加坡|SG|🇸🇬)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
       createGroup("韩国节点", "url-test", Icons.KR, "(?i)(韩国|KR|🇰🇷)", { tolerance: 50, interval: 300, lazy: true, "exclude-filter": excludeMain }),
-      createGroup("其他地区", "select", Icons.Global, null, { "exclude-filter": "(?i)(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))", "include-all": true }),
+      createGroup("其他地区", "select", Icons.Global, null, { "exclude-filter": "(?i)(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍))", "include-all": true }),
 
       createGroup("全球直连", "select", Icons.Direct, ["DIRECT", "节点选择"]),
       createGroup("广告拦截", "select", Icons.AdBlock, ["REJECT", "DIRECT"]),

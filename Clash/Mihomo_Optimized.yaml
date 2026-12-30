@@ -1,5 +1,5 @@
 # Mihomo Configuration | Leo Bennett | Optimized
-# Ver 5.34 | Update: 2026-12-28
+# Ver 5.35 | Update: 2026-12-30
 # Core: Meta | Mode: Rule
 
 # 1. 基础设置
@@ -162,7 +162,7 @@ _anchor:
   # 仅剔除无效公告/信息节点（用于手动切换、低倍率节点等）
   exclude_info: &exclude_info "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效)"
   # 剔除无效公告节点及低倍率 0.x× 节点（用于主力地区优选，保留 [Kitty]）
-  exclude_main: &exclude_main "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))"
+  exclude_main: &exclude_main "(?i)(官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍))"
   # 仅保留主力地区（用于"自动选择"等优选组）
   filter_main: &filter_main "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|日本|JP|🇯🇵|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)"
   # 统一引入 proxy1 订阅文件
@@ -221,7 +221,7 @@ proxy-groups:
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Emby.png"
     filter: "(?i)(香港|HK|🇭🇰|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|美国|US|🇺🇸|韩国|KR|🇰🇷)"
-    exclude-filter: "(?i)(日本|JP|🇯🇵|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))"
+    exclude-filter: "(?i)(日本|JP|🇯🇵|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍))"
     proxies: [DIRECT, 低倍率节点]
     <<: *use_all_provider
 
@@ -276,7 +276,7 @@ proxy-groups:
     tolerance: 50
     interval: 300
     lazy: true
-    filter: "(?i)(\\[Kitty\\]|(0\\.\\d+|0)(\\s)*(x|×|倍)|free|low|公益|低倍)"
+    filter: "(?i)(\\[Kitty\\]|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍)|free|low|公益|低倍)"
     exclude-filter: *exclude_info
     <<: *use_all_provider
 
@@ -343,7 +343,7 @@ proxy-groups:
   - name: 其他地区
     type: select
     icon: "https://testingcf.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png"
-    exclude-filter: "(?i)(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(0\\.\\d+|0)(\\s)*(x|×|倍))"
+    exclude-filter: "(?i)(香港|HK|🇭🇰|日本|JP|🇯🇵|美国|US|🇺🇸|台湾|TW|🇹🇼|新加坡|SG|🇸🇬|韩国|KR|🇰🇷|官网|套餐|流量|测试|更新|到期|重置|剩余|过期|有效|(?<![\\d.])(0\\.\\d+|0)\\s*(x|×|倍))"
     <<: *use_all_provider
 
   - name: 全球直连
