@@ -139,8 +139,36 @@ dns:
     - '+.blzstatic.cn'
     - 'geosite:private'
     - 'geosite:connectivity-check'
+    # 常见 NTP 时间服务器（避免走 Fake-IP 导致同步延迟高或失败）
     - 'time.*.com'
+    - 'time.*.gov'
+    - 'time.*.edu.cn'
+    - 'time.*.apple.com'
+    - 'time1.*.com'
+    - 'time2.*.com'
+    - 'time3.*.com'
+    - 'time4.*.com'
+    - 'time5.*.com'
+    - 'time6.*.com'
+    - 'time7.*.com'
     - 'ntp.*.com'
+    - 'ntp1.*.com'
+    - 'ntp2.*.com'
+    - 'ntp3.*.com'
+    - 'ntp4.*.com'
+    - 'ntp5.*.com'
+    - 'ntp6.*.com'
+    - 'ntp7.*.com'
+    - '*.time.edu.cn'
+    - 'time.edu.cn'
+    - 'ntp.ntsc.ac.cn'
+    - '+.ntp.org.cn'
+    - '+.pool.ntp.org'
+    - 'time1.cloud.tencent.com'
+    - 'time2.cloud.tencent.com'
+    - 'time3.cloud.tencent.com'
+    - 'time4.cloud.tencent.com'
+    - 'time5.cloud.tencent.com'
     - "rule-set:Fake-IP-Filter"
 
 # 4. 资源路径
@@ -642,6 +670,8 @@ rules:
   # 内置局域网匹配（GEOIP lan，无需下载 mmdb，兜底全部私网/链路本地 IP）
   - GEOIP,lan,全球直连,no-resolve
   - RULE-SET,Private,全球直连
+  # NTP 时间同步直连（UDP 123，避免代理转发带来高延迟或同步失败）
+  - AND,((NETWORK,UDP),(DST-PORT,123)),全球直连
   - RULE-SET,NoAds,广告拦截
 
   # ==========================================
