@@ -4,3 +4,13 @@
   - PROCESS-NAME,NRC-Win64-Shipping.exe,DIRECT
   - PROCESS-NAME,nrc_launcher.exe,DIRECT
   - DOMAIN-SUFFIX,genshin.biliblili.uk,DIRECT
+  # Epic Games 下载 CDN 与连接直连
+  - DOMAIN-KEYWORD,epicgames-download,DIRECT
+  - DOMAIN-SUFFIX,epicgamescdn.com,DIRECT
+  - DOMAIN,fastly-download.epicgames.com,DIRECT
+  - DOMAIN,egdownload.fastly-edge.com,DIRECT
+  - DOMAIN,download.epicgames.com,DIRECT
+  - DOMAIN,download2.epicgames.com,DIRECT
+  - DOMAIN,download3.epicgames.com,DIRECT
+  - DOMAIN,download4.epicgames.com,DIRECT
+  - DOMAIN,connect.epicgames.dev,DIRECT
